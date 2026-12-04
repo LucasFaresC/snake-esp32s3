@@ -1,0 +1,11 @@
+# Saida do build do ESP-IDF (gerada pelo idf.py build)
+build/
+managed_components/
+dependencies.lock
+sdkconfig.old
+
+# Editor / sistema
+.vscode/*.log
+.vscode/launch.json
+*.swp
+.DS_Store

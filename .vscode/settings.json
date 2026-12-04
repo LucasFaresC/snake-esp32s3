@@ -1,0 +1,8 @@
+{
+  "idf.adapterTargetName": "esp32s3",
+  "idf.flashType": "UART",
+  "C_Cpp.intelliSenseEngine": "default",
+  "files.associations": {
+    "*.h": "c"
+  }
+}

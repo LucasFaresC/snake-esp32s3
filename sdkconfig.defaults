@@ -1,0 +1,3 @@
+CONFIG_IDF_TARGET="esp32s3"
+# __delay_ms usa vTaskDelay: com tick de 100 Hz, atrasos < 10 ms viram zero
+CONFIG_FREERTOS_HZ=1000
