@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "author": "Lucas Fares Correa Auad Pereira",
+  "author": "Lucas Fares Correa Auad Pereira (RA 2706652) e Daniella Lima de Oliveira (RA 2678080)",
   "editor": "wokwi",
   "parts": [
     {"type": "board-esp32-s3-devkitc-1", "id": "esp", "top": 0, "left": 0, "attrs": {}},
@@ -24,6 +24,7 @@
     {"type": "wokwi-text", "id": "t_disp", "top": 341.15, "left": -392.0, "attrs": {"text": "Placar: 7 seg x4, catodo comum"}},
     {"type": "wokwi-text", "id": "t_joy", "top": -125.80000000000001, "left": -291.4048, "attrs": {"text": "Joystick (HW-504):\nsetas = mover\ncentro = SW (pausa)"}},
     {"type": "wokwi-text", "id": "t_dpad", "top": 366.65400000000005, "left": 162.0, "attrs": {"text": "D-pad: teclas W A S D"}},
+    {"type": "wokwi-text", "id": "t_autores", "top": -268, "left": -392, "attrs": {"text": "Snake - EC45C Sistemas Microcontrolados - UTFPR-CP\nLucas Fares Correa Auad Pereira - RA 2706652\nDaniella Lima de Oliveira - RA 2678080"}},
     {"type": "wokwi-text", "id": "t_bz", "top": 392, "left": 6, "attrs": {"text": "Buzzer (GPIO14)"}}
   ],
   "connections": [

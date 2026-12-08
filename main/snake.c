@@ -26,16 +26,35 @@
 #include "nvs.h"               /* a EEPROM daqui: recordes na flash    */
 #include "nvs_flash.h"
 
-#define __delay_ms(x)   vTaskDelay(pdMS_TO_TICKS(x))
+/* vTaskDelay(n) conta n viradas do tick, e a primeira pode vir logo em
+ * seguida: o atraso real fica entre n-1 e n ticks. O +1 garante PELO
+ * MENOS x ms. Sem ele, o __delay_ms(2) do "limpar" do LCD podia durar
+ * pouco mais de 1 ms, menos que os 1,52 ms do datasheet. O Wokwi nao
+ * confere esses tempos, mas o HD44780 de verdade perde o comando.     */
+#define __delay_ms(x)   vTaskDelay(pdMS_TO_TICKS(x) + 1)
 #define __delay_us(x)   esp_rom_delay_us(x)
 #ifndef PLACAR_COM_TRANSISTORES
 #define PLACAR_COM_TRANSISTORES          0
 #endif
+/* Orientacao do joystick. Valores para o HW-504 EM PE na protoboard,
+ * pinos para baixo e manche virado para o jogador (cima = lado oposto
+ * aos pinos). Medido na placa: empurrar para cima aumenta o VRx e
+ * empurrar para a direita aumenta o VRy, entao os eixos estao trocados.
+ * Os dois "CRESCE" valem para depois da troca.
+ * No Wokwi o joystick e diferente: use 1, 1 e 0.                     */
 #ifndef JOYSTICK_X_CRESCE_PARA_ESQUERDA
-#define JOYSTICK_X_CRESCE_PARA_ESQUERDA  1
+#define JOYSTICK_X_CRESCE_PARA_ESQUERDA  0
 #endif
 #ifndef JOYSTICK_Y_CRESCE_PARA_CIMA
 #define JOYSTICK_Y_CRESCE_PARA_CIMA      1
+#endif
+#ifndef JOYSTICK_EIXOS_TROCADOS
+#define JOYSTICK_EIXOS_TROCADOS          1
+#endif
+/* 1: escreve na serial cada mudanca de direcao do joystick, com a
+ * leitura crua dos dois eixos. Serve para acertar as duas opcoes acima. */
+#ifndef LOG_DO_JOYSTICK
+#define LOG_DO_JOYSTICK                  0
 #endif
 
 
@@ -371,7 +390,8 @@ static void lcdEscreveByte(unsigned char valor, unsigned char ehDado) {
     lcdEnviaNibble(valor >> 4);
     lcdEnviaNibble(valor & 0x0F);
 
-    __delay_us(45);                /* quase toda instrucao leva 37 us */
+    __delay_us(60);                /* 37 us no oscilador de 270 kHz; os
+                                      clones mais lentos levam ate ~53 us */
 }
 
 static void lcdComando(unsigned char comando) { lcdEscreveByte(comando, 0); }
@@ -383,7 +403,8 @@ static void lcdEscreveTexto(const char *texto) {
 
 static void lcdLimpa(void) {
     lcdComando(0x01);
-    __delay_ms(2);                 /* limpar leva 1,52 ms, bem mais que 37 us */
+    __delay_ms(3);                 /* limpar leva 1,52 ms (mais nos clones
+                                      lentos), bem mais que 37 us        */
 }
 
 /* Sequencia de despertar do datasheet. Os tres comandos de 8 bits
@@ -824,10 +845,14 @@ static void joystickInicia(void) {
  * menu cada oscilacao contaria como um toque novo.                    */
 static char getDirecaoDoJoystick(void) {
     static char direcaoAnterior = ' ';
-    int desvioParaEsquerda = leEixoDoJoystick(CANAL_DO_EIXO_X) - centroDoEixoX;
-    int desvioParaCima     = leEixoDoJoystick(CANAL_DO_EIXO_Y) - centroDoEixoY;
+    int desvioDoX = leEixoDoJoystick(CANAL_DO_EIXO_X) - centroDoEixoX;
+    int desvioDoY = leEixoDoJoystick(CANAL_DO_EIXO_Y) - centroDoEixoY;
     int limiar = (direcaoAnterior == ' ') ? LIMIAR_PARA_INCLINAR
                                           : LIMIAR_PARA_SOLTAR;
+
+    /* Modulo girado 90 graus: o VRx passa a medir o movimento vertical. */
+    int desvioParaEsquerda = JOYSTICK_EIXOS_TROCADOS ? desvioDoY : desvioDoX;
+    int desvioParaCima     = JOYSTICK_EIXOS_TROCADOS ? desvioDoX : desvioDoY;
 
     if (!JOYSTICK_X_CRESCE_PARA_ESQUERDA) desvioParaEsquerda = -desvioParaEsquerda;
     if (!JOYSTICK_Y_CRESCE_PARA_CIMA)     desvioParaCima     = -desvioParaCima;
@@ -838,6 +863,19 @@ static char getDirecaoDoJoystick(void) {
         direcaoAnterior = (desvioParaEsquerda > 0) ? 'E' : 'D';
     else
         direcaoAnterior = (desvioParaCima > 0) ? 'C' : 'B';
+
+#if LOG_DO_JOYSTICK
+    {
+        static char direcaoJaMostrada = ' ';
+        if (direcaoAnterior != direcaoJaMostrada) {
+            printf("JOY %c  x=%d y=%d  (centro %d %d)\n", direcaoAnterior,
+                   leEixoDoJoystick(CANAL_DO_EIXO_X),
+                   leEixoDoJoystick(CANAL_DO_EIXO_Y),
+                   centroDoEixoX, centroDoEixoY);
+            direcaoJaMostrada = direcaoAnterior;
+        }
+    }
+#endif
 
     return direcaoAnterior;
 }
@@ -872,7 +910,7 @@ static unsigned char botaoFoiApertado(void) {
     if (!botaoDoJoystickApertado) return 0;
 
     while (botaoEstaApertado()) __delay_ms(10);
-    __delay_ms(30);
+    __delay_ms(50);                /* o repique da soltura acaba aqui dentro */
     botaoDoJoystickApertado = 0;
     return 1;
 }

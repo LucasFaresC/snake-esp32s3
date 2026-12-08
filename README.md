@@ -163,9 +163,12 @@ No topo de [`main/snake.c`](main/snake.c) há três opções de montagem:
 
 | Opção | Wokwi | Placa real |
 | --- | --- | --- |
-| `PLACAR_COM_TRANSISTORES` | `0` | **`1`** se cada dígito do display vai ao GND por um BC547 |
-| `JOYSTICK_X_CRESCE_PARA_ESQUERDA` | `1` | depende de como o HW-504 está na protoboard |
-| `JOYSTICK_Y_CRESCE_PARA_CIMA` | `1` | idem |
+| `PLACAR_COM_TRANSISTORES` | `0` | `0` com o dígito ligado direto ao GPIO (montagem atual); `1` só se usar um BC547 por dígito |
+| `JOYSTICK_X_CRESCE_PARA_ESQUERDA` | `1` | `0` com o HW-504 em pé, pinos para baixo |
+| `JOYSTICK_Y_CRESCE_PARA_CIMA` | `1` | `1` |
+| `JOYSTICK_EIXOS_TROCADOS` | `0` | `1` com o HW-504 em pé, pinos para baixo |
+
+O código vem com os valores da placa real (joystick em pé). Para o Wokwi, use `1`, `1` e `0`. Para descobrir os valores de outra montagem, ponha `LOG_DO_JOYSTICK` em `1`: a serial mostra a leitura dos dois eixos a cada mudança de direção.
 
 Se a cobra andar ao contrário num eixo, troque o valor daquele eixo.
 
@@ -213,13 +216,13 @@ Se a gravação não começar, segure o botão **BOOT**, aperte e solte **RST**,
 
 | Segmento | A | B | C | D | E | F | G |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| GPIO (via 220 Ω) | 7 | 15 | 16 | 17 | 18 | 8 | 9 |
+| GPIO (via **1 kΩ**) | 7 | 15 | 16 | 17 | 18 | 8 | 9 |
 
 | Dígito | DIG1 (milhar) | DIG2 | DIG3 | DIG4 (unidade) |
 | --- | --- | --- | --- | --- |
 | GPIO | 10 | 11 | 12 | 13 |
 
-Na placa real cada GPIO de dígito vai na base de um BC547 (com resistor), o coletor no catodo do dígito e o emissor no GND.
+Sem transistores: cada GPIO de dígito vai **direto** no catodo do dígito (pinos 12, 9, 8 e 6 do display de 12 pinos). Como o pino do dígito recebe a corrente de todos os segmentos acesos, os resistores dos segmentos são de **1 kΩ** (no máximo ~10 mA por pino). Com 220 Ω seriam ~45 mA num pino só, acima do que o ESP32-S3 aguenta com folga. Se o display ficar fraco, dá para descer até 680 Ω.
 
 ### Joystick HW-504 (alimentado em **3,3 V**, nunca em 5 V)
 
@@ -290,4 +293,11 @@ Troque `JOYSTICK_X_CRESCE_PARA_ESQUERDA` ou `JOYSTICK_Y_CRESCE_PARA_CIMA` no top
 
 ---
 
-Lucas Fares Correa Auad Pereira – UTFPR-CP
+## Autores
+
+| Nome | RA |
+| --- | --- |
+| Lucas Fares Correa Auad Pereira | 2706652 |
+| Daniella Lima de Oliveira | 2678080 |
+
+EC45C – Sistemas Microcontrolados – UTFPR-CP
